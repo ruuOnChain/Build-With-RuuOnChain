@@ -49,15 +49,15 @@ flowchart LR
     D -->|"audited order"| B["Broker<br/>paper · Alpaca · any broker MCP"]
 ```
 
-| Function | What the desk does on every order |
-|---|---|
-| **Size** | Targets volatility, then solves for the largest size every limit allows |
-| **Risk** | Reprices the whole portfolio with the order included: EWMA covariance, VaR99, ES97.5, risk per position |
-| **Cost** | Prices the trade with half spread plus square root market impact |
-| **Check** | Runs 19 checks at preview and all 19 again at submit, on fresh prices |
-| **Approve** | Holds large orders for a human, through a CLI the agent cannot reach |
-| **Protect** | Guards the book with daily loss and drawdown breakers and a kill switch |
-| **Record** | Writes every decision to a hash chained audit log that catches any edit |
+| Function    | What the desk does on every order                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------------------- |
+| **Size**    | Targets volatility, then solves for the largest size every limit allows                                 |
+| **Risk**    | Reprices the whole portfolio with the order included: EWMA covariance, VaR99, ES97.5, risk per position |
+| **Cost**    | Prices the trade with half spread plus square root market impact                                        |
+| **Check**   | Runs 19 checks at preview and all 19 again at submit, on fresh prices                                   |
+| **Approve** | Holds large orders for a human, through a CLI the agent cannot reach                                    |
+| **Protect** | Guards the book with daily loss and drawdown breakers and a kill switch                                 |
+| **Record**  | Writes every decision to a hash chained audit log that catches any edit                                 |
 
 <details>
 <summary><b>See a real session</b> (output of <code>python examples/demo.py</code>)</summary>
@@ -99,10 +99,10 @@ Paper broker, simulated market, illustrative symbols. Every line is a real MCP c
 
 ## The builds
 
-| # | Build | What it gives you | Built on | Tests |
-|:-:|---|---|---|:-:|
+|   #    | Build                                | What it gives you                                                                                                                          | Built on                  |   Tests    |
+| :----: | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- | :--------: |
 | **01** | **[Quant Desk MCP](quant-desk-mcp)** | A complete quant desk between any AI agent and its broker: sizing, portfolio risk, cost, 19 checks, approvals, breakers and an audit trail | MCP Python SDK 2.3, NumPy | 48 passing |
-| **02** | *Next build* | *Shaped by the community on X* | | |
+| **02** | _Next build_                         | _Shaped by the community on X_                                                                                                             |                           |            |
 
 <br>
 
@@ -139,27 +139,27 @@ Every build lives in its own folder with its own README, from clone to working r
 
 There is no fixed template. A single module, an agent system, a research pipeline or an MCP server each takes the shape that fits it. What never changes is the bar every build clears.
 
-| Principle | What it means |
-|---|---|
-| **Built on what just shipped** | Fresh models and fresh ideas, built while they still matter |
-| **It runs** | One README takes you from clone to a working result |
-| **It's tested** | Every build ships with tests you can run in seconds |
-| **Measured, not claimed** | Every number comes from something you can run yourself |
-| **Honest with time** | Anything used in a backtest only sees data available at that moment |
-| **Reproducible** | Same inputs, same outputs, versions pinned |
-| **Made to adapt** | Clean interfaces, so you can swap in your data, your broker or your model |
+| Principle                      | What it means                                                             |
+| ------------------------------ | ------------------------------------------------------------------------- |
+| **Built on what just shipped** | Fresh models and fresh ideas, built while they still matter               |
+| **It runs**                    | One README takes you from clone to a working result                       |
+| **It's tested**                | Every build ships with tests you can run in seconds                       |
+| **Measured, not claimed**      | Every number comes from something you can run yourself                    |
+| **Honest with time**           | Anything used in a backtest only sees data available at that moment       |
+| **Reproducible**               | Same inputs, same outputs, versions pinned                                |
+| **Made to adapt**              | Clean interfaces, so you can swap in your data, your broker or your model |
 
 <br>
 
 ## What gets built
 
-| Area | Focus |
-|---|---|
-| **AI agents** | Research, monitoring and execution, with a desk behind them |
-| **MCP servers** | Connecting models to markets, brokers and data |
-| **Quant infrastructure** | Risk engines, execution, backtesting and evaluation |
-| **LLM pipelines** | Filings, earnings calls and news, turned into signals and alerts |
-| **Forecasting models** | New foundation models wired into real market workflows |
+| Area                     | Focus                                                            |
+| ------------------------ | ---------------------------------------------------------------- |
+| **AI agents**            | Research, monitoring and execution, with a desk behind them      |
+| **MCP servers**          | Connecting models to markets, brokers and data                   |
+| **Quant infrastructure** | Risk engines, execution, backtesting and evaluation              |
+| **LLM pipelines**        | Filings, earnings calls and news, turned into signals and alerts |
+| **Forecasting models**   | New foundation models wired into real market workflows           |
 
 <br>
 
