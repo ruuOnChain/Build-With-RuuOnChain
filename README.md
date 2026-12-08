@@ -38,10 +38,10 @@ What stays the same is the standard:
 
 ## What gets built here
 
-- **Forecasting models** wired into real market workflows
 - **AI agents** for research, monitoring and execution support
 - **MCP servers and tools** that connect models to market data
 - **LLM pipelines** for filings, earnings calls and news
+- **Forecasting models** wired into real market workflows
 - **Evaluation harnesses** that show what actually helps
 
 ## Use any build
