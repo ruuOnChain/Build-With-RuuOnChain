@@ -1,42 +1,68 @@
-# Quant Desk MCP
+<div align="center">
 
-**A quant desk between your AI agent and your broker.**
+# Build With RuuOnChain
 
-AI agents can now place real orders through broker MCP servers. What they get is an order button.
-What a professional trader gets is a desk: sizing, pre trade risk, portfolio VaR, cost estimates,
-approvals, loss breakers, a kill switch and an audit trail.
+### The newest AI, built into working tools for markets.
 
-This repo gives the agent the desk.
+Open source builds for traders, quants and AI engineers.<br>
+Every one of them runs, is tested, and is yours to use.
 
+<br>
+
+[![Builds](https://img.shields.io/badge/builds-1-2B59FF?style=for-the-badge)](#the-builds)
+[![Tests](https://img.shields.io/badge/tests-48%20passing-1E9E5A?style=for-the-badge)](quant-desk-mcp/tests)
+[![Python](https://img.shields.io/badge/python-3.11+-14161A?style=for-the-badge&logo=python&logoColor=white)](quant-desk-mcp/pyproject.toml)
+[![License](https://img.shields.io/badge/license-Apache%202.0-14161A?style=for-the-badge)](LICENSE)
+[![Follow on X](https://img.shields.io/badge/follow-%40RuuOnChain-000000?style=for-the-badge&logo=x)](https://x.com/RuuOnChain)
+
+[![Stars](https://img.shields.io/github/stars/ruuOnChain/Build-With-RuuOnChain?style=social)](https://github.com/ruuOnChain/Build-With-RuuOnChain/stargazers)
+[![Last commit](https://img.shields.io/github/last-commit/ruuOnChain/Build-With-RuuOnChain)](https://github.com/ruuOnChain/Build-With-RuuOnChain/commits/main)
+
+**[Latest build](#latest-build-quant-desk-mcp)** · **[The builds](#the-builds)** · **[Run one](#run-a-build-in-one-minute)** · **[The standard](#the-standard)** · **[What's next](#shape-what-gets-built-next)**
+
+</div>
+
+<br>
+
+> **New models ship every week. Most get a demo and a benchmark chart, then the timeline moves on.**<br>
+> This repo is where they become tools you can clone, run and trade with.
+
+<br>
+
+## Latest build: Quant Desk MCP
+
+<p align="center">
+  <a href="quant-desk-mcp"><img src="assets/quant-desk-mcp-hero.png" alt="Quant Desk MCP: a quant desk for AI trading agents" width="100%"></a>
+</p>
+
+**AI agents can place real orders through MCP now. This build gives them the desk a professional trader works behind.**
+
+The agent connects to the desk, never to the broker. Every order is sized, priced, checked and recorded before it reaches the market.
+
+```mermaid
+flowchart LR
+    A["AI agent<br/>Claude, Cursor, your own"] -->|"12 desk tools"| D
+    subgraph D["Quant Desk"]
+        direction LR
+        S["Size<br/>volatility target"] --> R["Risk + cost<br/>VaR, ES, impact"] --> C["19 checks<br/>preview and submit"] --> H["Human approval<br/>above the line"]
+    end
+    D -->|"audited order"| B["Broker<br/>paper · Alpaca · any broker MCP"]
 ```
- AI agent (Claude, Cursor, your own)
-        │  MCP: 12 desk tools, zero broker tools
-        ▼
- ┌──────────────────────────── QUANT DESK ────────────────────────────┐
- │  SIZE      volatility target, solved against every limit           │
- │  RISK      EWMA covariance, pro forma VaR99 and ES97.5,            │
- │            risk contribution per position                          │
- │  COST      half spread + square root impact                        │
- │  CHECK     19 pre trade checks, again at submit on fresh prices    │
- │  APPROVE   large orders wait for a human (operator CLI)            │
- │  BREAKERS  daily loss stop, drawdown stop, kill switch             │
- │  AUDIT     append only, SHA256 hash chained                        │
- └────────────────────────────────────────────────────────────────────┘
-        │  paper  │  Alpaca REST  │  any broker MCP server  │  yours
-        ▼
-     market
-```
 
-## Run it in one minute
+| Function | What the desk does on every order |
+|---|---|
+| **Size** | Targets volatility, then solves for the largest size every limit allows |
+| **Risk** | Reprices the whole portfolio with the order included: EWMA covariance, VaR99, ES97.5, risk per position |
+| **Cost** | Prices the trade with half spread plus square root market impact |
+| **Check** | Runs 19 checks at preview and all 19 again at submit, on fresh prices |
+| **Approve** | Holds large orders for a human, through a CLI the agent cannot reach |
+| **Protect** | Guards the book with daily loss and drawdown breakers and a kill switch |
+| **Record** | Writes every decision to a hash chained audit log that catches any edit |
 
-```bash
-git clone https://github.com/ruuOnChain/quant-desk-mcp && cd quant-desk-mcp
-pip install -e ".[dev]"
-python examples/demo.py      # a full desk session over MCP, simulated market
-pytest                       # 48 tests
-```
+<details>
+<summary><b>See a real session</b> (output of <code>python examples/demo.py</code>)</summary>
 
-Real output of `examples/demo.py`:
+<br>
 
 ```
 agent  connect                            12 desk tools, no broker tools
@@ -61,164 +87,119 @@ agent  resume trading?                    no such tool. only a human can resume
 human  quantdesk audit verify             15 records, chain intact
 ```
 
-The symbols are illustrative and the market is simulated, so the run is repeatable. Ticket ids change each run.
+Paper broker, simulated market, illustrative symbols. Every line is a real MCP call into the desk server.
 
-## Connect your agent
+</details>
 
-Claude Code:
+<p align="center">
+  <a href="quant-desk-mcp"><b>Open the build →</b></a> &nbsp;·&nbsp; <a href="assets/quant-desk-mcp-full.png"><b>Full build sheet →</b></a>
+</p>
 
-```bash
-claude mcp add --transport stdio quant-desk -- quantdesk --policy /absolute/path/policy.toml serve
-```
+<br>
 
-Claude Desktop, Cursor or any MCP client: see `examples/claude_desktop_config.json`.
+## The builds
 
-## Three ways to reach a broker
+| # | Build | What it gives you | Built on | Tests |
+|:-:|---|---|---|:-:|
+| **01** | **[Quant Desk MCP](quant-desk-mcp)** | A complete quant desk between any AI agent and its broker: sizing, portfolio risk, cost, 19 checks, approvals, breakers and an audit trail | MCP Python SDK 2.3, NumPy | 48 passing |
+| **02** | *Next build* | *Shaped by the community on X* | | |
 
-| `[broker] kind` | What it does |
-|---|---|
-| `paper` | Simulated market (or your own CSVs). Fills at the touch, tracks cash, positions and P&L. |
-| `alpaca` | Alpaca REST API, paper by default. Keys from `ALPACA_API_KEY` and `ALPACA_SECRET_KEY`. |
-| `mcp` | The desk launches a broker's own MCP server as a child process and acts as its client. The agent only ever sees the desk. Ships with an `alpaca` preset for `alpaca-mcp-server`. |
+<br>
 
-Bring your own broker by implementing seven methods: `account`, `positions`, `quote`, `history`,
-`submit`, `cancel`, `open_orders` (see `quantdesk/brokers/base.py`).
-For another MCP broker, run `quantdesk --policy p.toml inspect` to list its tools and schemas,
-then write a preset like `ALPACA` in `quantdesk/brokers/mcp_upstream.py`.
-
-The `mcp` broker passes the child process a minimal environment plus only the variables you list
-in `pass_env`, so your other secrets stay out of it.
-
-## The agent's tools
-
-| Tool | What it returns |
-|---|---|
-| `desk_status` | equity, day P&L, drawdown, gross and net exposure, VaR, limit headroom, halt state |
-| `risk_report` | one day sigma, VaR99 and ES97.5 (parametric and historical), risk contribution per position |
-| `get_quote` | bid, ask, mid, spread |
-| `size_position` | volatility targeted size, the largest size every limit allows, cost and approval flag |
-| `estimate_cost` | half spread plus square root impact, bps and dollars |
-| `preview_order` | all 19 checks, pro forma risk and cost, and a ticket when they pass |
-| `submit_order` | sends a previewed ticket after checking everything again |
-| `ticket_status` | previewed, pending_approval, approved, submitted, rejected, expired |
-| `list_orders`, `cancel_order` | open orders at the broker |
-| `halt_trading` | engages the kill switch |
-| `flatten_all` | engages the kill switch and closes every position |
-
-There is no tool to resume trading and no tool to approve an order. Those live in the operator CLI,
-outside the agent's reach.
-
-## The 19 checks
-
-Every order is checked at preview and again at submit, on fresh prices.
-
-| # | Check | Passes when |
-|---|---|---|
-| 1 | kill_switch | trading is live, or the order reduces a position |
-| 2 | universe | symbol is on the allow list and not on the block list |
-| 3 | order_shape | valid side, type, positive size, limit price for limits |
-| 4 | trading_hours | inside a configured session (sessions may wrap midnight) |
-| 5 | quote_quality | spread within `max_spread_bps` |
-| 6 | price_band | limit price within `price_band_bps` of mid |
-| 7 | order_notional | order value within `max_order_notional` |
-| 8 | position_limit | position after the trade within the dollar cap and the share of equity cap |
-| 9 | short_sale | no short is created unless `allow_short` |
-| 10 | gross_exposure | sum of absolute positions over equity within cap |
-| 11 | net_exposure | net position over equity within cap |
-| 12 | liquidity | order within `max_adv_participation` of 20 day average volume |
-| 13 | cost_limit | expected cost within `max_cost_bps` |
-| 14 | var_limit | pro forma one day VaR99 within `max_var99_pct` of equity |
-| 15 | risk_budget | no position carries more than `max_risk_share` of portfolio risk |
-| 16 | daily_loss | day P&L above the stop |
-| 17 | drawdown | equity above the drawdown stop |
-| 18 | rate_limit | fewer than `max_orders_per_minute` orders sent in the last minute |
-| 19 | duplicate | no identical order inside `duplicate_window_seconds` |
-
-**One rule runs through all of them:** an order that makes a position smaller is never blocked by a
-risk limit. When the desk halts, the agent can still get smaller. Only a human can make the book
-bigger again.
-
-When an order fails only size dependent checks, the desk returns `max_qty_within_limits`, the largest
-whole share size that passes, found by binary search over the same checks. The agent resizes instead
-of guessing.
-
-## The math
-
-Returns are daily log returns over `lookback_days`. Dollar exposures are $x_i = q_i P_i$.
-
-| Quantity | Formula |
-|---|---|
-| Covariance (RiskMetrics) | $\Sigma = \sum_k w_k\, r_{t-k} r_{t-k}^\top,\ \ w_k \propto (1-\lambda)\lambda^k,\ \lambda = 0.94$ |
-| Portfolio sigma | $\sigma_p = \sqrt{x^\top \Sigma x}$ |
-| VaR99, one day | $2.326\,\sigma_p$ |
-| ES97.5, one day | $\sigma_p\,\varphi(1.96)/0.025 = 2.338\,\sigma_p$ |
-| Risk contribution | $RC_i = x_i (\Sigma x)_i / \sigma_p$, and $\sum_i RC_i = \sigma_p$ |
-| Historical VaR, ES | full revaluation $P\&L_t = \sum_i x_i (e^{r_{t,i}} - 1)$, empirical 1% quantile and 2.5% tail mean |
-| Volatility target size | $q = b\,E / (\sigma_i P_i)$, budget $b$ of equity $E$ |
-| Expected cost | $\tfrac{1}{2}\text{spread} + Y \sigma_i \sqrt{Q/\text{ADV}}$, with $Y = 1$ |
-
-## Human controls
+## Run a build in one minute
 
 ```bash
-quantdesk --policy policy.toml status
-quantdesk --policy policy.toml risk
-quantdesk --policy policy.toml pending
-quantdesk --policy policy.toml approve TC1B156D4 --by ruuj
-quantdesk --policy policy.toml reject  TC1B156D4 --by ruuj
-quantdesk --policy policy.toml halt "fed day" --by ruuj
-quantdesk --policy policy.toml resume --by ruuj
-quantdesk --policy policy.toml audit verify
-quantdesk --policy policy.toml audit tail -n 20
+git clone https://github.com/ruuOnChain/Build-With-RuuOnChain.git
+cd Build-With-RuuOnChain/quant-desk-mcp
+
+pip install -e ".[dev]"
+pytest                      # 48 tests
+python examples/demo.py     # a full desk session, no broker account needed
 ```
 
-The server and the CLI share one SQLite file (WAL mode), so approvals, halts and resumes take effect
-while the agent is connected.
-
-## Safety properties the tests prove
-
-* A ticket cannot be sent twice: submit is a compare and set in SQLite, and the ticket id is the
-  broker's `client_order_id`, so a retry after a timeout cannot double fill.
-* Checks run again at submit. A halt or a price move between preview and submit blocks the order.
-* Large orders do not reach the broker until a human approves. Rejected and expired tickets never trade.
-* The daily loss and drawdown breakers halt the desk on their own, and reducing orders still pass.
-* Editing or deleting any audit line is detected at the first record that no longer matches.
-* Behind an MCP broker, the broker's own tools (including `close_all_positions`) are never visible to the agent.
-* A typo in the policy file is an error, never a silently ignored limit.
-
-## Audit log
-
-`state_dir/audit.jsonl`, one JSON record per line:
+Plug it into Claude Desktop, Cursor or any MCP client:
 
 ```json
-{"seq":4,"ts":1796743801.0,"actor":"human:ruuj","event":"approved","data":{...},"prev":"9f2c...","hash":"41ab..."}
+{
+  "mcpServers": {
+    "quantdesk": {
+      "command": "quantdesk",
+      "args": ["serve"],
+      "env": { "QUANTDESK_POLICY": "/absolute/path/to/policy.toml" }
+    }
+  }
+}
 ```
 
-`hash = sha256(prev + canonical_json(seq, ts, actor, event, data))`. Writers take a file lock, so the
-server and the CLI append to one chain.
+Every build lives in its own folder with its own README, from clone to working result.
 
-## Know the edges
+<br>
 
-* Trading hours are a session window, not an exchange calendar. Holidays are left to the broker.
-* Parametric VaR assumes normal returns; switch `var_method = "historical"` for empirical tails.
-* Sizes are whole shares. Stocks and ETFs only for now; options and crypto are natural next presets.
-* Paper fills at the touch with no partial fills.
-* The `alpaca` presets follow Alpaca's published REST and MCP schemas. Run on paper first.
+## The standard
 
-## Layout
+There is no fixed template. A single module, an agent system, a research pipeline or an MCP server each takes the shape that fits it. What never changes is the bar every build clears.
+
+| Principle | What it means |
+|---|---|
+| **Built on what just shipped** | Fresh models and fresh ideas, built while they still matter |
+| **It runs** | One README takes you from clone to a working result |
+| **It's tested** | Every build ships with tests you can run in seconds |
+| **Measured, not claimed** | Every number comes from something you can run yourself |
+| **Honest with time** | Anything used in a backtest only sees data available at that moment |
+| **Reproducible** | Same inputs, same outputs, versions pinned |
+| **Made to adapt** | Clean interfaces, so you can swap in your data, your broker or your model |
+
+<br>
+
+## What gets built
+
+| Area | Focus |
+|---|---|
+| **AI agents** | Research, monitoring and execution, with a desk behind them |
+| **MCP servers** | Connecting models to markets, brokers and data |
+| **Quant infrastructure** | Risk engines, execution, backtesting and evaluation |
+| **LLM pipelines** | Filings, earnings calls and news, turned into signals and alerts |
+| **Forecasting models** | New foundation models wired into real market workflows |
+
+<br>
+
+## Repo map
 
 ```
-quantdesk/
-  config.py        policy file, every limit
-  riskmath.py      covariance, VaR, ES, risk contributions, sizing, impact
-  checks.py        the 19 checks
-  desk.py          book, breakers, tickets, approvals, flatten
-  server.py        the MCP server (12 tools, 2 resources)
-  state.py         SQLite: kill switch, tickets, marks
-  audit.py         hash chained audit log
-  cli.py           serve and the human controls
-  brokers/         paper, alpaca, mcp_upstream
-examples/          policies, client config, demo
-tests/             48 tests, including MCP end to end over stdio
+Build-With-RuuOnChain/
+├── quant-desk-mcp/        01  A quant desk for AI trading agents
+│   ├── quantdesk/             desk, risk math, checks, brokers, MCP server, CLI
+│   ├── examples/              policies, client config, demo
+│   └── tests/                 48 tests, including MCP end to end
+├── assets/                    images for this page
+├── CONTRIBUTING.md
+└── LICENSE
 ```
 
-MIT licensed. Built by [@RuuOnChain](https://x.com/RuuOnChain).
+<br>
+
+## Shape what gets built next
+
+Have a model, a paper or a tool you want built for markets? **[Send it on X](https://x.com/RuuOnChain).** The best ideas become the next build.
+
+Pull requests that improve a build are always welcome. See **[CONTRIBUTING.md](CONTRIBUTING.md)**.
+
+**Star the repo** to catch every build the day it ships.
+
+<br>
+
+<div align="center">
+
+## Follow the builds
+
+Every build lands on X the day it ships, with the breakdown of how it works and the math behind it.
+
+### **[Follow @RuuOnChain →](https://x.com/RuuOnChain)**
+
+DMs are open for collaborations and discussions.
+
+<br>
+
+<sub>Built for research and education. Start every build on paper and test it on your own data before real capital is involved.</sub>
+
+</div>
