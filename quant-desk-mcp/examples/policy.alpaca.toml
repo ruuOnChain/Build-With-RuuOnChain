@@ -1,0 +1,16 @@
+# Same desk, Alpaca's REST API. Keys come from ALPACA_API_KEY / ALPACA_SECRET_KEY.
+[desk]
+name = "alpaca paper desk"
+state_dir = "./desk_state_alpaca"
+
+[limits]
+max_order_notional = 10000
+approval_notional = 5000
+
+[universe]
+allow = ["SPY", "QQQ", "IWM", "TLT", "GLD"]
+
+[broker]
+kind = "alpaca"
+paper = true                        # live trading only when you set this to false on purpose
+feed = "iex"

@@ -1,0 +1,46 @@
+# Quant Desk policy. Every number here is enforced before an order leaves the desk.
+
+[desk]
+name = "paper desk"
+state_dir = "./desk_state"          # SQLite state + audit log; share it with the operator CLI
+ticket_ttl_seconds = 120            # a preview is valid this long
+approval_ttl_seconds = 900          # a ticket waits this long for a human
+
+[limits]
+max_order_notional = 25000
+max_position_notional = 50000
+max_position_pct = 0.20             # of equity, per symbol
+max_gross_exposure = 1.5            # x equity
+max_net_exposure = 1.0
+max_daily_loss_pct = 0.02           # breaker: halt at a 2% loss on the day
+max_drawdown_pct = 0.08             # breaker: halt 8% below peak equity
+max_var99_pct = 0.03                # one day 99% VaR after the trade, share of equity
+max_adv_participation = 0.01        # order / 20 day average daily volume
+price_band_bps = 150                # limit price within 1.5% of mid
+max_spread_bps = 50
+max_orders_per_minute = 10
+duplicate_window_seconds = 30
+allow_short = false
+approval_notional = 20000           # orders at or above this wait for: quantdesk approve
+
+[universe]
+allow = ["TECH_A", "TECH_B", "CHIP_A", "BANK_A", "BOND_A"]
+block = []
+
+[hours]
+timezone = "America/New_York"
+sessions = [["09:30", "16:00"]]     # add ["20:00", "04:00"] style windows for overnight sessions
+days = ["Mon", "Tue", "Wed", "Thu", "Fri"]
+enforce = true
+
+[risk]
+ewma_lambda = 0.94
+lookback_days = 250
+var_method = "parametric"           # or "historical"
+risk_budget_pct = 0.002             # size_position: one day vol of a new position = 0.2% of equity
+impact_coefficient = 1.0
+
+[broker]
+kind = "paper"                      # simulated market, illustrative symbols
+cash = 250000
+# data_dir = "./data"               # or your own CSVs: one file per symbol with date, close, volume

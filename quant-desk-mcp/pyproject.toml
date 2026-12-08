@@ -1,0 +1,25 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "quant-desk-mcp"
+version = "1.0.0"
+description = "A quant desk between your AI agent and your broker: sizing, pre trade risk, approvals, kill switch and a tamper evident audit log, served over MCP."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = ["mcp>=2.3", "numpy>=1.26", "httpx>=0.27"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+quantdesk = "quantdesk.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["quantdesk"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:asyncio"

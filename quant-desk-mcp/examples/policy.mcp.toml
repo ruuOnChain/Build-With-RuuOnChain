@@ -1,0 +1,20 @@
+# The desk in front of a broker's own MCP server. The agent connects to the desk,
+# the desk connects to the broker. The broker's tools are never exposed to the agent.
+[desk]
+name = "desk over alpaca mcp"
+state_dir = "./desk_state_mcp"
+
+[limits]
+max_order_notional = 10000
+approval_notional = 5000
+
+[universe]
+allow = ["SPY", "QQQ", "IWM", "TLT", "GLD"]
+
+[broker]
+kind = "mcp"
+preset = "alpaca"
+command = "uvx"
+args = ["alpaca-mcp-server"]
+pass_env = ["ALPACA_API_KEY", "ALPACA_SECRET_KEY"]   # only these reach the broker process
+env = { ALPACA_PAPER_TRADE = "true" }
