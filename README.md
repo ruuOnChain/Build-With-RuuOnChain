@@ -9,8 +9,8 @@ Open source builds that turn the latest AI releases into working tools for marke
 Made for traders, quants and AI builders who would rather ship than speculate.
 
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
-[![Stars](https://img.shields.io/github/stars/ruuOnChain/build-it-with?style=social)](https://github.com/ruuOnChain/build-it-with/stargazers)
-[![Follow on X](https://pbs.twimg.com/profile_images/2026168413178253312/10LsXiYF.jpg)](https://x.com/RuuOnChain)
+[![Stars](https://img.shields.io/github/stars/ruuOnChain/build-it-with?style=social)](https://github.com/ruuOnChain/Build-With-RuuOnChain/stargazers)
+[![Follow on X](https://img.shields.io/badge/follow-%40RuuOnChain-black?logo=x)](https://x.com/RuuOnChain)
 
 </div>
 
