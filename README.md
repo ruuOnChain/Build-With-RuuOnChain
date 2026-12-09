@@ -196,8 +196,6 @@ Every build lands on X the day it ships, with the breakdown of how it works and 
 
 ### **[Follow @RuuOnChain →](https://x.com/RuuOnChain)**
 
-DMs are open for collaborations and discussions.
-
 <br>
 
 <sub>Built for research and education. Start every build on paper and test it on your own data before real capital is involved.</sub>
