@@ -21,10 +21,13 @@ max_spread_bps = 50
 max_orders_per_minute = 10
 duplicate_window_seconds = 30
 allow_short = false
-approval_notional = 20000           # orders at or above this wait for: quantdesk approve
+approval_notional = 20000           # new risk at or above this waits for: quantdesk approve
+approval_window_seconds = 3600      # orders in the same direction add up over this window, so splitting does not help
+max_slippage_bps = 75               # price may move this far against you between preview and submit
+max_stress_loss_pct = 0.15          # loss if vol doubles and diversification disappears
 
 [universe]
-allow = ["TECH_A", "TECH_B", "CHIP_A", "BANK_A", "BOND_A"]
+allow = ["TECH_A", "TECH_B", "CHIP_A", "BANK_A", "BOND_A", "GOLD_A"]
 block = []
 
 [hours]
@@ -39,6 +42,18 @@ lookback_days = 250
 var_method = "parametric"           # or "historical"
 risk_budget_pct = 0.002             # size_position: one day vol of a new position = 0.2% of equity
 impact_coefficient = 1.0
+min_history = 60                    # days of returns a symbol needs before the desk adds to it
+
+[gates]                             # what a strategy has to show before it moves up
+require_approved = false            # true: new risk needs a strategy that passed its gates
+min_dsr = 0.95                      # deflated Sharpe, counting every backtest this desk has run
+min_paper_days = 20
+
+[server]
+profile = "full"                    # full | trade | research
+
+[operator]
+passphrase = "auto"                 # auto: required once set, and always with a real broker
 
 [broker]
 kind = "paper"                      # simulated market, illustrative symbols

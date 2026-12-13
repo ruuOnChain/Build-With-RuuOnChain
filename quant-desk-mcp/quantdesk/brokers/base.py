@@ -1,4 +1,8 @@
-"""The broker interface. Four adapters ship: paper, Alpaca REST, any MCP broker, and your own."""
+"""The broker interface. Implement `Broker` and the desk can stand in front of it.
+
+Seven methods are required. `find_order` is optional and strongly advised: it is
+how the desk finds out what happened to an order whose reply never arrived.
+"""
 
 from __future__ import annotations
 
@@ -13,6 +17,7 @@ class Quote:
     symbol: str
     bid: float
     ask: float
+    ts: float | None = None       # exchange time of the quote, unix seconds, when known
 
     @property
     def mid(self) -> float:
@@ -46,6 +51,7 @@ class Account:
 class Bars:
     closes: np.ndarray
     volumes: np.ndarray
+    dates: list[str] | None = None    # ISO dates, oldest first, when the source knows them
 
     @property
     def adv(self) -> float:
@@ -58,8 +64,9 @@ class OrderRequest:
     symbol: str
     side: str                 # buy | sell
     qty: float
-    type: str = "market"      # market | limit
+    type: str = "market"      # market | limit | stop
     limit_price: float | None = None
+    stop_price: float | None = None
     tif: str = "day"
     client_order_id: str | None = None
 
@@ -77,8 +84,37 @@ class OrderResult:
     raw: dict[str, Any] = field(default_factory=dict)
 
 
+@dataclass
+class WorkingOrder:
+    """An order resting at the broker. The desk counts it as if it will fill."""
+
+    id: str
+    symbol: str
+    side: str
+    remaining: float
+    price: float | None = None
+    client_order_id: str | None = None
+
+    @property
+    def signed(self) -> float:
+        return self.remaining if self.side == "buy" else -self.remaining
+
+    @classmethod
+    def parse(cls, row: dict[str, Any]) -> WorkingOrder:
+        if row.get("qty") is None:
+            raise BrokerError(f"open order {row.get('id')} has no quantity, so its risk cannot be counted")
+        left = float(row["qty"]) - float(row.get("filled_qty") or 0)
+        px = row.get("limit_price") or row.get("stop_price")
+        return cls(str(row["id"]), row["symbol"], row["side"], max(left, 0.0), float(px) if px else None,
+                   row.get("client_order_id"))
+
+
 class BrokerError(RuntimeError):
-    pass
+    """The broker said no. Nothing was executed."""
+
+
+class BrokerUncertain(BrokerError):
+    """No clear answer: the order may or may not be live. Never resend on this one."""
 
 
 class Broker(Protocol):

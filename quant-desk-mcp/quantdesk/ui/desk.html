@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quant Desk</title>
+<style>
+:root{color-scheme:light dark;--page:#f9f9f9;--surface:#fff;--ink:#191919;--soft:#666;--line:#e7e7e7;--base:#c2c2c2;--blue:#257de0;--track:#e3ecf6;--bad:#dc3c3d;--warn:#fbb315;--good:#0aac23;--btn:#191919;--btnink:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--page:#0b0b0b;--surface:#191919;--ink:#efefef;--soft:#9c9c9c;--line:#303030;--base:#474747;--blue:#338ced;--track:#26313f;--btn:#efefef;--btnink:#191919}}
+:root[data-theme=dark]{--page:#0b0b0b;--surface:#191919;--ink:#efefef;--soft:#9c9c9c;--line:#303030;--base:#474747;--blue:#338ced;--track:#26313f;--btn:#efefef;--btnink:#191919}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1120px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:16px}
+h1{font-size:18px;margin:0}h2{font-size:13px;font-weight:600;margin:0 0 12px}
+.state{display:inline-flex;gap:8px;align-items:center;font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--good);flex:none}.halted .dot{background:var(--bad);border-radius:2px}
+.why{color:var(--soft);font-weight:400}
+.actions{margin-left:auto;display:flex;gap:8px}
+button{font:inherit;font-weight:600;border:1px solid var(--base);background:transparent;color:var(--ink);border-radius:6px;padding:7px 14px;min-height:36px;cursor:pointer}
+button.main{background:var(--btn);color:var(--btnink);border-color:var(--btn)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(12,minmax(0,1fr))}
+section{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:16px;grid-column:span 12;min-width:0}
+@media(min-width:800px){.w7{grid-column:span 7}.w5{grid-column:span 5}}
+.tiles{display:flex;flex-wrap:wrap;gap:12px 36px;margin-bottom:12px}
+.tile .k{color:var(--soft);font-size:12px}.tile .v{font-size:22px;font-weight:600}
+.chart{position:relative}svg{display:block;width:100%;height:150px}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--surface);font-size:12px;padding:4px 8px;border-radius:4px;display:none;white-space:nowrap}
+.meter{margin-bottom:13px}.meter:last-child{margin:0}
+.row{display:flex;justify-content:space-between;gap:12px;margin-bottom:5px}.row span:last-child{color:var(--soft);font-variant-numeric:tabular-nums}
+.track{height:8px;border-radius:4px;background:var(--track);overflow:hidden}.fill{height:100%;background:var(--blue);border-radius:0 4px 4px 0}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{font-size:12px;font-weight:500;color:var(--soft);text-align:right;padding:0 8px 6px;border-bottom:1px solid var(--base)}
+td{padding:8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left;padding-left:0}tr:last-child td{border:0}
+.left{text-align:left!important}.wrap{white-space:normal!important}
+.bar{display:inline-block;width:70px;height:8px;background:var(--track);border-radius:0 4px 4px 0;margin-right:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--blue);border-radius:0 4px 4px 0}
+.empty{color:var(--soft);margin:0}
+.ticket{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.ticket:last-child{border:0}.ticket div:first-child{flex:1 1 260px;min-width:0;overflow-wrap:anywhere}
+.small{font-size:12px;color:var(--soft)}
+#msg{min-height:20px;margin:0 0 10px;font-weight:600}
+dialog{border:1px solid var(--base);border-radius:10px;background:var(--surface);color:var(--ink);padding:20px;width:min(380px,92vw)}dialog::backdrop{background:#0008}
+label{display:block;margin:12px 0 4px;font-size:12px;color:var(--soft)}input{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--base);border-radius:6px;background:var(--page);color:var(--ink)}
+dialog .actions{margin-top:18px;justify-content:flex-end}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><h1 id="name">Quant Desk</h1><span class="state" id="state" role="status"><span class="dot"></span><span id="live">Loading</span></span>
+<div class="actions" id="controls" hidden><button id="stop">Halt trading</button><button id="resume" class="main" hidden>Resume trading</button></div></header>
+<p id="msg" role="alert"></p>
+<div class="grid" id="grid" hidden>
+<section id="approvals"><h2>Waiting for your approval</h2><div id="pending"></div></section>
+<section class="w7"><div class="tiles" id="tiles"></div><div class="chart" id="chart"></div></section>
+<section class="w5"><h2>Limits in use</h2><div id="limits"></div></section>
+<section class="w7"><h2>Positions</h2><div class="scroll" id="positions"></div></section>
+<section class="w5"><h2>Audit trail</h2><div class="scroll" id="audit"></div></section>
+</div>
+</main>
+<dialog id="ask"><form method="dialog"><h2 id="asktitle"></h2><p class="small" id="askbody"></p>
+<label for="by">Your name</label><input id="by" autocomplete="name" required maxlength="40">
+<div id="passrow"><label for="pass">Operator passphrase</label><input id="pass" type="password" autocomplete="off"></div>
+<div class="actions"><button type="button" id="no">Cancel</button><button class="main" id="yes"></button></div></form></dialog>
+<script>
+"use strict";
+const $=id=>document.getElementById(id), embedded=window.parent!==window;
+const money=(x,d=0)=>(x<0&&Math.abs(x)>=.5/10**d?"−$":"$")+Math.abs(x).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=(x,d=1)=>(x*100).toFixed(d).replace(/^-(?=0\.?0*$)/,"").replace("-","−")+"%";
+// everything from the desk is set as text, never as markup
+function el(tag,cls,...kids){const n=document.createElement(tag);if(cls)n.className=cls;for(const k of kids)n.append(k);return n}
+function table(heads,rows){const t=el("table"),h=el("tr");heads.forEach(([x,c])=>{const th=el("th",c,x);th.scope="col";h.append(th)});t.append(el("thead","",h));const b=el("tbody");rows.forEach(r=>b.append(el("tr","",...r.map((c,i)=>c instanceof Node&&c.tagName==="TD"?c:el("td",heads[i][1],c)))));t.append(b);return t}
+let last=null,shown=null;
+function render(d){
+  last=d;const s=d.status;$("grid").hidden=false;$("name").textContent=s.desk;document.title=(s.halted?"HALTED · ":"")+s.desk;
+  $("state").className="state"+(s.halted?" halted":"");
+  $("live").replaceChildren(s.halted?"Halted ":"Running ",el("span","why",s.halted?s.halted.reason:"on the "+s.broker+" broker"));
+  $("controls").hidden=embedded;$("stop").hidden=!!s.halted;$("resume").hidden=!s.halted;
+  $("tiles").replaceChildren(...[["Equity",money(s.equity)],["Today",money(s.day_pnl)+" ("+pct(s.day_pnl_pct,2)+")"],["Cash",money(s.cash)],["Open orders",String(s.open_orders.length)]].map(([k,v])=>el("div","tile",el("div","k",k),el("div","v",v))));
+  line(d.curve);
+  $("limits").replaceChildren(...d.limits.map(l=>{const f=el("div","fill");f.style.width=Math.min(100,l.share*100)+"%";const t=el("div","track",f);t.setAttribute("role","meter");t.setAttribute("aria-label",l.name);t.setAttribute("aria-valuemin",0);t.setAttribute("aria-valuemax",100);t.setAttribute("aria-valuenow",Math.round(l.share*100));
+    return el("div","meter",el("div","row",el("span","",l.name+(l.share>=1?" ■ at limit":l.share>=.8?" ▲ close":"")),el("span","",money(l.used)+" of "+money(l.limit))),t)}));
+  const names=Object.keys(s.positions),risk=d.risk.positions||{};
+  $("positions").replaceChildren(names.length?table([["Symbol"],["Quantity"],["Value"],["Unrealized"],["Share of risk"]],names.map(n=>{const p=s.positions[n],r=(risk[n]||{}).risk_share||0,i=el("i");i.style.width=Math.max(0,Math.min(100,r*100))+"%";const b=el("span","bar",i);return[n,p.qty.toLocaleString("en-US",{maximumFractionDigits:6}),money(p.notional),money(p.unrealized_pnl),el("td","",b,pct(r,0))]})):el("p","empty","No positions. The agent has not traded yet."));
+  $("approvals").hidden=!d.pending.length;
+  // keep the buttons in place between refreshes, so a click or keyboard focus is never lost
+  const key=JSON.stringify(d.pending.map(t=>t.id)),mins=t=>"expires in "+Math.max(0,Math.ceil(t.expires_in_s/60))+" min";
+  if(key!==shown){shown=key;$("pending").replaceChildren(...d.pending.map(t=>{const o=t.order,k=el("div","actions");if(!embedded){const n=el("button","","Reject"),y=el("button","main","Approve");n.onclick=()=>ask("Reject this order?",describe(t),"Reject","/api/reject",{ticket:t.id},false);y.onclick=()=>ask("Approve this order?",describe(t),"Approve","/api/approve",{ticket:t.id},true);k.append(n,y)}
+    return el("div","ticket",el("div","",el("strong","",describe(t)),el("div","small",(t.thesis?"Agent's reason: "+t.thesis+" · ":"")+t.id+" · ",el("span","exp",mins(t)))),k)}))}
+  document.querySelectorAll(".exp").forEach((n,i)=>{n.textContent=mins(d.pending[i])});
+  $("audit").replaceChildren(d.audit.length?table([["Time"],["Who","left"],["Event","left"]],d.audit.map(a=>[new Date(a.ts*1000).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),a.actor,a.event.replaceAll("_"," ")])):el("p","empty","Nothing recorded yet."));
+}
+const describe=t=>`${t.order.side} ${t.order.qty} ${t.order.symbol}, ${money(t.notional)}`;
+function line(c){
+  const box=$("chart");if(c.length<2){box.replaceChildren(el("p","empty","The equity line appears after a minute of data."));return}
+  const W=600,H=150,P=4,xs=c.map(p=>p[0]),ys=c.map(p=>p[1]);let lo=Math.min(...ys),hi=Math.max(...ys);if(hi-lo<1){hi+=1;lo-=1}
+  const X=t=>(t-xs[0])/(xs[xs.length-1]-xs[0]||1)*W,Y=v=>P+(hi-v)/(hi-lo)*(H-2*P),ns="http://www.w3.org/2000/svg";
+  const svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.setAttribute("preserveAspectRatio","none");svg.setAttribute("role","img");svg.setAttribute("aria-label",`Equity from ${money(ys[0])} to ${money(ys[ys.length-1])}`);
+  const add=(n,a)=>{const e=document.createElementNS(ns,n);for(const k in a)e.setAttribute(k,a[k]);e.setAttribute("vector-effect","non-scaling-stroke");svg.append(e);return e};
+  add("line",{x1:0,x2:W,y1:H-1,y2:H-1,stroke:"var(--base)"});
+  add("path",{d:c.map((p,i)=>(i?"L":"M")+X(p[0]).toFixed(1)+" "+Y(p[1]).toFixed(1)).join(""),fill:"none",stroke:"var(--blue)","stroke-width":2,"stroke-linejoin":"round"});
+  const cross=add("line",{y1:0,y2:H,stroke:"var(--soft)",visibility:"hidden"}),tip=el("div","tip");
+  svg.onpointermove=e=>{const r=svg.getBoundingClientRect(),t=xs[0]+(e.clientX-r.left)/r.width*(xs[xs.length-1]-xs[0]);let i=0;for(let k=1;k<c.length;k++)if(Math.abs(xs[k]-t)<Math.abs(xs[i]-t))i=k;
+    const x=X(xs[i]);cross.setAttribute("x1",x);cross.setAttribute("x2",x);cross.setAttribute("visibility","visible");tip.textContent=money(ys[i],2)+" · "+new Date(xs[i]*1000).toLocaleString([],{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});tip.style.display="block";tip.style.top="0";tip.style.left=Math.min(r.width-tip.offsetWidth,Math.max(0,x/W*r.width+8))+"px"};
+  svg.onpointerleave=()=>{cross.setAttribute("visibility","hidden");tip.style.display="none"};
+  const when=t=>new Date(t*1000).toLocaleString([],{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});
+  box.replaceChildren(svg,tip,el("div","row small",el("span","",when(xs[0])),el("span","","range "+money(lo)+" to "+money(hi)),el("span","",when(xs[xs.length-1]))));
+}
+let job=null;
+function ask(title,body,yes,path,data,locked){job={path,data};$("asktitle").textContent=title;$("askbody").textContent=body;$("yes").textContent=yes;$("passrow").hidden=!(locked&&last&&last.needs_passphrase);$("pass").value="";$("ask").showModal()}
+$("no").onclick=()=>$("ask").close();
+$("ask").querySelector("form").onsubmit=async e=>{e.preventDefault();const r=await fetch(job.path,{method:"POST",headers:{"Content-Type":"application/json","X-Quant-Desk":"1"},body:JSON.stringify({...job.data,by:$("by").value,passphrase:$("pass").value})}).then(r=>r.json()).catch(()=>({ok:false,error:"the dashboard is not running"}));$("ask").close();$("pass").value="";$("msg").textContent=r.ok?"":"That did not go through: "+r.error;if(!embedded)poll()};
+$("stop").onclick=()=>ask("Halt trading?","New risk is blocked at once. Orders that reduce a position still pass.","Halt trading","/api/halt",{reason:"halted from the dashboard"},false);
+$("resume").onclick=()=>ask("Resume trading?",last&&last.status.halted?"Halted because: "+last.status.halted.reason+(last.status.halted.by==="breaker"?". The loss and drawdown stops restart from current equity.":""):"","Resume trading","/api/resume",{},true);
+let lost=false;
+async function poll(){try{const r=await fetch("/api/state"),d=await r.json();if(!r.ok)throw Error(d.error);render(d);if(lost){$("msg").textContent="";lost=false}}catch(e){lost=true;$("msg").textContent="No fresh data: "+(e.message||"the dashboard is not running")}}
+if(embedded){ // MCP Apps: the host sends the tool result, this view only reads
+  let id=0;const wait={},post=m=>parent.postMessage({jsonrpc:"2.0",...m},"*"),call=(method,params)=>new Promise(r=>{wait[++id]=r;post({id,method,params})});
+  const theme=c=>{if(c&&c.theme)document.documentElement.dataset.theme=c.theme};
+  addEventListener("message",e=>{if(e.source!==parent)return;const m=e.data||{};if(m.id&&wait[m.id]){wait[m.id](m.result);delete wait[m.id]}
+    else if(m.method==="ui/notifications/tool-result"){const p=m.params||{};let d=p.structuredContent;if(!d)try{d=JSON.parse(p.content[0].text)}catch(_){}if(d&&d.status)render(d);else $("msg").textContent=(d&&d.error)||"The desk sent no data."}
+    else if(m.method==="ui/notifications/host-context-changed")theme(m.params);
+    else if(m.method==="ui/resource-teardown")post({id:m.id,result:{}})});
+  call("ui/initialize",{protocolVersion:"2026-01-26",appInfo:{name:"quant-desk",version:"2"},appCapabilities:{}}).then(r=>{theme(r&&r.hostContext);post({method:"ui/notifications/initialized",params:{}});
+    new ResizeObserver(()=>post({method:"ui/notifications/size-changed",params:{height:document.documentElement.scrollHeight}})).observe(document.body)});
+}else{poll();setInterval(poll,5000)}
+</script>
+</body>
+</html>

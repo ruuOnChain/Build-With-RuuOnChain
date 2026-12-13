@@ -1,0 +1,14 @@
+{
+  "name": "quant-desk",
+  "version": "2.0.0",
+  "description": "The open source quant desk for AI agents: research, backtest, size, execute and explain, with risk enforced",
+  "author": { "name": "RuuOnChain" },
+  "homepage": "https://github.com/ruuOnChain/Build-With-RuuOnChain",
+  "license": "Apache-2.0",
+  "mcpServers": {
+    "quant-desk": {
+      "command": "uvx",
+      "args": ["--from", "${CLAUDE_PLUGIN_ROOT}", "quantdesk", "serve"]
+    }
+  }
+}

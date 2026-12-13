@@ -1,9 +1,8 @@
 {
   "mcpServers": {
-    "quantdesk": {
+    "quant-desk": {
       "command": "quantdesk",
-      "args": ["serve"],
-      "env": { "QUANTDESK_POLICY": "/absolute/path/to/policy.toml" }
+      "args": ["--policy", "/absolute/path/to/policy.toml", "serve"]
     }
   }
 }

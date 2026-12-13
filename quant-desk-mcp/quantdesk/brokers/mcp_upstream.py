@@ -13,16 +13,18 @@ tools and their schemas before you write one.
 from __future__ import annotations
 
 import asyncio
+import concurrent.futures
 import datetime as dt
 import json
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 
 from mcp import Client, StdioServerParameters
 
 from . import alpaca as ap
-from .base import Account, Bars, BrokerError, OrderRequest, OrderResult, Position, Quote
+from .base import Account, Bars, BrokerError, BrokerUncertain, OrderRequest, OrderResult, Position, Quote
 
 
 @dataclass
@@ -33,8 +35,12 @@ class Call:
 
 
 def _alpaca_bars(j, symbol, days, **_):
-    b = ap.parse_bars([j], symbol)
-    return Bars(b.closes[-(days + 1):], b.volumes[-(days + 1):])
+    return ap.tail_bars(ap.parse_bars([j], symbol), days)
+
+
+def _alpaca_find(rows, client_order_id, **_):
+    hit = next((r for r in rows or [] if r.get("client_order_id") == client_order_id), None)
+    return ap.parse_order(hit) if hit else None
 
 
 ALPACA = {
@@ -50,6 +56,7 @@ ALPACA = {
     "submit": Call("place_stock_order", lambda order: ap.order_payload(order), lambda j, **_: ap.parse_order(j)),
     "cancel": Call("cancel_order_by_id", lambda order_id: {"order_id": order_id}, lambda j, **_: True),
     "open_orders": Call("get_orders", lambda: {"status": "open"}),
+    "find_order": Call("get_orders", lambda client_order_id: {"status": "all", "limit": 500}, _alpaca_find),
 }
 
 PRESETS = {"alpaca": ALPACA}
@@ -121,7 +128,10 @@ class UpstreamMcpBroker:
     def _call(self, key: str, **kw) -> Any:
         c = self.calls[key]
         args = {k: v for k, v in c.args(**kw).items() if v is not None}
-        result = self._run(self._client.call_tool(c.tool, args))
+        try:
+            result = self._run(self._client.call_tool(c.tool, args))
+        except concurrent.futures.TimeoutError as e:
+            raise BrokerUncertain(f"upstream {c.tool} did not answer in {self.timeout:g}s") from e
         return c.parse(_payload(result), **kw)
 
     def account(self) -> Account:
@@ -137,10 +147,21 @@ class UpstreamMcpBroker:
         return self._call("history", symbol=symbol, days=days)
 
     def submit(self, order: OrderRequest) -> OrderResult:
-        return self._call("submit", order=order)
+        try:
+            return self._call("submit", order=order)
+        except BrokerUncertain:
+            raise
+        except Exception as e:
+            # an upstream error can wrap a timeout, so the desk looks the order up before it believes "failed"
+            raise BrokerUncertain(str(e)) from e
 
     def cancel(self, order_id: str) -> bool:
         return self._call("cancel", order_id=order_id)
 
     def open_orders(self) -> list[dict[str, Any]]:
         return self._call("open_orders")
+
+    def find_order(self, client_order_id: str) -> OrderResult | None:
+        if "find_order" not in self.calls:
+            raise BrokerError("this preset has no find_order call")
+        return self._call("find_order", client_order_id=client_order_id)

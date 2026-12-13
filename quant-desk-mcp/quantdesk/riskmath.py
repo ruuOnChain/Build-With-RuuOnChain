@@ -8,6 +8,7 @@ Conventions
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from statistics import NormalDist
 
@@ -83,3 +84,24 @@ def impact_bps(qty: float, adv: float, sigma_daily: float, half_spread_bps: floa
 
 def drawdown(equity: float, peak: float) -> float:
     return 0.0 if peak <= 0 else max(0.0, 1.0 - equity / peak)
+
+
+def crisis_loss(x: np.ndarray, sigmas: np.ndarray, vol_multiple: float = 2.0) -> float:
+    """99% loss when vol rises by `vol_multiple` and diversification is gone.
+
+    With every correlation working against you, sigma_p is the plain sum of |x_i| sigma_i.
+    It is an upper bound on parametric VaR at the stressed vols, for any correlation matrix.
+    """
+    return float(Z99 * vol_multiple * np.sum(np.abs(x) * np.asarray(sigmas, dtype=float)))
+
+
+def kupiec(breaches: int, n: int, p: float = 0.01) -> float:
+    """p-value of Kupiec's proportion of failures test. Small means the VaR model is miscalibrated."""
+    if n == 0:
+        return 1.0
+    def ll(q: float) -> float:
+        a = 0.0 if breaches == 0 else breaches * math.log(q)
+        b = 0.0 if breaches == n else (n - breaches) * math.log(1 - q)
+        return a + b
+    lr = max(0.0, -2 * (ll(p) - ll(breaches / n)))
+    return math.erfc(math.sqrt(lr / 2))                       # chi square with one degree of freedom

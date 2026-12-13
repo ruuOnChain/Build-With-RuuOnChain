@@ -1,0 +1,18 @@
+name: Bug report
+description: Something does not work the way the docs say
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "If an order can get past a limit, please report it privately instead. See SECURITY.md."
+  - type: input
+    id: build
+    attributes: { label: Which build, placeholder: Quant Desk MCP 2.0.0 }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: What you ran, what you expected, what happened }
+    validations: { required: true }
+  - type: textarea
+    id: doctor
+    attributes: { label: Output of `quantdesk doctor`, description: Remove anything private, render: text }

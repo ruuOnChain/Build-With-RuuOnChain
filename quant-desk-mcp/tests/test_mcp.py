@@ -10,24 +10,71 @@ from mcp import Client, StdioServerParameters
 
 from quantdesk import Desk, Policy
 from quantdesk.brokers.mcp_upstream import UpstreamMcpBroker
+from quantdesk.checks import ALL
 from quantdesk.server import build_server
 
 HERE = Path(__file__).parent
 AGENT_TOOLS = {"desk_status", "risk_report", "get_quote", "size_position", "estimate_cost", "preview_order",
-               "submit_order", "ticket_status", "list_orders", "cancel_order", "halt_trading", "flatten_all"}
+               "submit_order", "ticket_status", "list_orders", "cancel_order", "halt_trading", "flatten_all", "stress_test",
+               "validate_var", "daily_brief", "execution_report", "journal", "rebalance_plan", "strategy_status", "show_desk"}
+ORDER_TOOLS = {"preview_order", "submit_order", "cancel_order", "halt_trading", "flatten_all", "size_position"}
+HUMAN_ONLY = {"resume", "approve", "resume_trading", "approve_order", "go_live", "resolve"}
 
 
 def run(coro):
     return asyncio.run(coro)
 
 
-def test_agent_sees_desk_tools_only(desk):
+def names(desk, profile):
+    async def go():
+        async with Client(build_server(desk, profile=profile)) as c:
+            assert f"{len(ALL)} pre trade checks" in c.instructions
+            return {t.name for t in (await c.list_tools()).tools}
+    return run(go())
+
+
+def test_profiles(desk):
+    trade, research, full = (names(desk, p) for p in ("trade", "research", "full"))
+    assert trade == AGENT_TOOLS
+    assert not research & ORDER_TOOLS
+    assert full == trade | research
+    assert not full & HUMAN_ONLY
+
+
+def test_desk_panel_is_an_mcp_app(desk):
     async def go():
         async with Client(build_server(desk)) as c:
-            names = {t.name for t in (await c.list_tools()).tools}
-            assert names == AGENT_TOOLS
-            assert not names & {"resume", "approve", "resume_trading", "approve_order"}
-            assert "19 pre trade checks" in c.instructions
+            tool = next(t for t in (await c.list_tools()).tools if t.name == "show_desk")
+            uri = tool.meta["ui"]["resourceUri"]
+            page = (await c.read_resource(uri)).contents[0]
+            assert page.mime_type == "text/html;profile=mcp-app" and "ui/initialize" in page.text
+            d = (await c.call_tool("show_desk", {})).structured_content
+            assert {x["name"] for x in d["limits"]} >= {"Daily loss", "Drawdown"} and d["status"]["equity"] == 250_000
+    run(go())
+
+
+def test_research_through_tools(desk):
+    async def go():
+        async with Client(build_server(desk, profile="research")) as c:
+            async def call(tool, **a):
+                return (await c.call_tool(tool, a)).structured_content
+            s = await call("create_strategy", name="m", universe=["TECH_A", "BOND_A"], params={"lookback": 60})
+            b = await call("backtest_strategy", strategy_id=s["strategy_id"])
+            assert b["luck"]["trials_on_this_desk"] == 1 and b["days"] > 100
+            assert not (await call("promote_strategy", strategy_id=s["strategy_id"]))["ok"]
+            bad = await call("create_strategy", name="m", universe=["TECH_A"], signal="nope")
+            assert not bad["ok"] and "unknown signal" in bad["error"]
+            p = await c.get_prompt("strategy_lab", {"idea": "buy dips"})
+            assert "buy dips" in p.messages[0].content.text
+    run(go())
+
+
+def test_broker_secrets_never_reach_the_agent(desk):
+    desk.policy.broker = {"kind": "mcp", "env": {"KEY": "hunter2"}}
+
+    async def go():
+        async with Client(build_server(desk)) as c:
+            assert "hunter2" not in (await c.read_resource("desk://policy")).contents[0].text
     run(go())
 
 
@@ -37,7 +84,7 @@ def test_agent_trades_through_tools(desk):
             size = (await c.call_tool("size_position", {"symbol": "BOND_A"})).structured_content
             qty = min(size["suggested_qty"], 100)
             pv = (await c.call_tool("preview_order", {"symbol": "BOND_A", "side": "buy", "qty": qty})).structured_content
-            assert pv["ok"] and pv["checks_passed"] == 19
+            assert pv["ok"] and pv["checks_passed"] == pv["checks_total"]
             r = (await c.call_tool("submit_order", {"ticket_id": pv["ticket_id"]})).structured_content
             assert r["ok"] and r["filled_qty"] == qty
             st = (await c.call_tool("desk_status", {})).structured_content

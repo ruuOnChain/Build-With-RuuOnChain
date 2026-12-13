@@ -1,0 +1,12 @@
+{
+  "name": "build-with-ruuonchain",
+  "description": "Open source builds that turn AI models into working tools for markets",
+  "owner": { "name": "RuuOnChain" },
+  "plugins": [
+    {
+      "name": "quant-desk",
+      "source": "./quant-desk-mcp",
+      "description": "The open source quant desk for AI agents: research, backtest, size, execute and explain, with risk enforced"
+    }
+  ]
+}

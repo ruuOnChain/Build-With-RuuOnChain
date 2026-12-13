@@ -2,7 +2,8 @@
 
 Endpoints used
   trading  GET /v2/account, GET /v2/positions, POST /v2/orders,
-           GET /v2/orders?status=open, DELETE /v2/orders/{id}
+           GET /v2/orders?status=open, DELETE /v2/orders/{id},
+           GET /v2/orders:by_client_order_id
   data     GET /v2/stocks/quotes/latest, GET /v2/stocks/bars (daily, split adjusted)
 
 The parse_* functions are shared with the MCP upstream adapter, because
@@ -13,12 +14,13 @@ from __future__ import annotations
 
 import datetime as dt
 import os
+import re
 from typing import Any
 
 import httpx
 import numpy as np
 
-from .base import Account, Bars, BrokerError, OrderRequest, OrderResult, Position, Quote
+from .base import Account, Bars, BrokerError, BrokerUncertain, OrderRequest, OrderResult, Position, Quote
 
 TRADING = {"paper": "https://paper-api.alpaca.markets", "live": "https://api.alpaca.markets"}
 DATA = "https://data.alpaca.markets"
@@ -43,14 +45,26 @@ def parse_quote(j: dict[str, Any], symbol: str) -> Quote:
     q = (j.get("quotes") or {}).get(symbol)
     if not q or not q.get("bp") or not q.get("ap"):
         raise BrokerError(f"no two sided quote for {symbol}")
-    return Quote(symbol, float(q["bp"]), float(q["ap"]))
+    ts = dt.datetime.fromisoformat(_iso(q["t"])).timestamp() if q.get("t") else None
+    return Quote(symbol, float(q["bp"]), float(q["ap"]), ts)
+
+
+def _iso(t: str) -> str:
+    """Alpaca sends nanoseconds, Python reads microseconds."""
+    return re.sub(r"(\.\d{6})\d+", r"\1", t).replace("Z", "+00:00")
 
 
 def parse_bars(pages: list[dict[str, Any]], symbol: str) -> Bars:
     bars = [b for p in pages for b in (p.get("bars") or {}).get(symbol, [])]
     if not bars:
         raise BrokerError(f"no bars for {symbol}")
-    return Bars(np.array([b["c"] for b in bars], float), np.array([b["v"] for b in bars], float))
+    return Bars(np.array([b["c"] for b in bars], float), np.array([b["v"] for b in bars], float),
+                [b["t"][:10] for b in bars] if all("t" in b for b in bars) else None)
+
+
+def tail_bars(b: Bars, days: int) -> Bars:
+    n = days + 1
+    return Bars(b.closes[-n:], b.volumes[-n:], b.dates[-n:] if b.dates else None)
 
 
 def parse_order(j: dict[str, Any]) -> OrderResult:
@@ -58,10 +72,16 @@ def parse_order(j: dict[str, Any]) -> OrderResult:
     return OrderResult(j["id"], j["status"], float(j.get("filled_qty") or 0), float(px) if px else None, j)
 
 
+def _price(x: float) -> str:
+    return f"{x:.2f}" if x >= 1 else f"{x:.4f}"                # sub dollar prices quote in hundredths of a cent
+
+
 def order_payload(o: OrderRequest) -> dict[str, Any]:
-    body = {"symbol": o.symbol, "qty": f"{o.qty:g}", "side": o.side, "type": o.type, "time_in_force": o.tif}
+    body = {"symbol": o.symbol, "qty": f"{o.qty:.9f}".rstrip("0").rstrip("."), "side": o.side, "type": o.type, "time_in_force": o.tif}
     if o.type == "limit":
-        body["limit_price"] = f"{o.limit_price:.2f}"
+        body["limit_price"] = _price(o.limit_price)
+    if o.type == "stop":
+        body["stop_price"] = _price(o.stop_price)
     if o.client_order_id:
         body["client_order_id"] = o.client_order_id      # Alpaca rejects duplicates, so retries are safe
     return body
@@ -83,9 +103,16 @@ class AlpacaBroker:
         self.headers = {"APCA-API-KEY-ID": key_id, "APCA-API-SECRET-KEY": secret_key}
 
     def _call(self, method: str, url: str, **kw) -> Any:
-        r = self.http.request(method, url, headers=self.headers, **kw)
+        try:
+            r = self.http.request(method, url, headers=self.headers, **kw)
+        except httpx.ConnectError as e:
+            raise BrokerError(f"alpaca is unreachable: {e}") from e       # never left this machine
+        except httpx.HTTPError as e:
+            kind = BrokerUncertain if method == "POST" else BrokerError
+            raise kind(f"alpaca gave no answer: {type(e).__name__}") from e
         if r.status_code >= 400:
-            raise BrokerError(f"alpaca {r.status_code}: {r.text[:300]}")
+            kind = BrokerUncertain if method == "POST" and r.status_code >= 500 else BrokerError
+            raise kind(f"alpaca {r.status_code}: {r.text[:300]}")
         return None if r.status_code == 204 or not r.content else r.json()
 
     def account(self) -> Account:
@@ -110,8 +137,7 @@ class AlpacaBroker:
             if not token:
                 break
             params["page_token"] = token
-        bars = parse_bars(pages, symbol)
-        return Bars(bars.closes[-(days + 1):], bars.volumes[-(days + 1):])
+        return tail_bars(parse_bars(pages, symbol), days)
 
     def submit(self, order: OrderRequest) -> OrderResult:
         return parse_order(self._call("POST", f"{self.base}/v2/orders", json=order_payload(order)))
@@ -121,4 +147,13 @@ class AlpacaBroker:
         return True
 
     def open_orders(self) -> list[dict[str, Any]]:
-        return self._call("GET", f"{self.base}/v2/orders", params={"status": "open"})
+        return self._call("GET", f"{self.base}/v2/orders", params={"status": "open", "limit": 500})
+
+    def find_order(self, client_order_id: str) -> OrderResult | None:
+        try:
+            return parse_order(self._call("GET", f"{self.base}/v2/orders:by_client_order_id",
+                                          params={"client_order_id": client_order_id}))
+        except BrokerError as e:
+            if str(e).startswith("alpaca 404"):
+                return None
+            raise

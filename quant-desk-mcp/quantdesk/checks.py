@@ -7,8 +7,9 @@ never blocked by a risk limit. The desk always lets the agent get smaller.
 from __future__ import annotations
 
 import datetime as dt
+import math
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable
 from zoneinfo import ZoneInfo
 
 from .brokers.base import OrderRequest, Quote
@@ -41,12 +42,20 @@ class Ctx:
     sent_last_minute: int
     duplicates: int
     cost_bps: float = 0.0
-    now: dt.datetime = field(default_factory=lambda: dt.datetime.now(dt.timezone.utc))
+    stress_post: float = 0.0           # loss if vol doubles and every correlation goes to one
+    stress_pre: float = 0.0
+    history: int = 10**6               # fewest days of returns across the book
+    preview_price: float | None = None # set at submit, to measure the move since preview
+    unresolved: list[str] = field(default_factory=list)   # tickets in this symbol the broker never answered
+    strategy: dict | None = None
+    now: dt.datetime = field(default_factory=lambda: dt.datetime.now(dt.UTC))
 
     @property
     def price(self) -> float:
         o = self.order
-        return o.limit_price if o.type == "limit" and o.limit_price else self.quote.mid
+        if o.type == "limit" and o.limit_price:
+            return o.limit_price
+        return o.stop_price if o.type == "stop" and o.stop_price else self.quote.mid
 
     @property
     def notional(self) -> float:
@@ -91,12 +100,19 @@ def order_shape(c: Ctx) -> Check:
     o = c.order
     if o.side not in ("buy", "sell"):
         return Check("order_shape", False, "side must be buy or sell")
-    if o.type not in ("market", "limit"):
-        return Check("order_shape", False, "type must be market or limit")
-    if not o.qty or o.qty <= 0:
+    if o.type not in ("market", "limit", "stop"):
+        return Check("order_shape", False, "type must be market, limit or stop")
+    if not o.qty or not 0 < o.qty < math.inf:
         return Check("order_shape", False, "qty must be positive")
     if o.type == "limit" and not (o.limit_price and o.limit_price > 0):
         return Check("order_shape", False, "limit orders need a positive limit_price")
+    if o.type == "stop":
+        if not (o.stop_price and o.stop_price > 0):
+            return Check("order_shape", False, "stop orders need a positive stop_price")
+        if not c.reducing:
+            return Check("order_shape", False, "stop orders protect a position, so they must reduce one")
+        if (o.side == "sell") != (o.stop_price < c.quote.mid):
+            return Check("order_shape", False, "a sell stop sits below the market, a buy stop above it")
     return Check("order_shape", True, f"{o.side} {o.qty:g} {o.symbol} {o.type}")
 
 
@@ -117,6 +133,11 @@ def trading_hours(c: Ctx) -> Check:
 
 def quote_quality(c: Ctx) -> Check:
     s, cap = c.quote.spread_bps, c.policy.limits.max_spread_bps
+    old = c.policy.limits.max_quote_age_seconds
+    if c.quote.ts and c.now.timestamp() - c.quote.ts > old:
+        return Check("quote_quality", False, f"quote is {c.now.timestamp() - c.quote.ts:.0f}s old vs cap {old:g}s")
+    if s < 0:
+        return Check("quote_quality", False, "crossed quote: bid above ask")
     return Check("quote_quality", s <= cap, f"spread {s:.1f} bps vs cap {cap:g}")
 
 
@@ -223,16 +244,62 @@ def duplicate(c: Ctx) -> Check:
                  "no twin order" if c.duplicates == 0 else f"same order sent in the last {w}s")
 
 
+def data_quality(c: Ctx) -> Check:
+    need = c.policy.risk.min_history
+    ok = c.history >= need or c.reducing
+    return Check("data_quality", ok, f"{c.history} days of returns behind this risk number, needs {need}")
+
+
+def price_drift(c: Ctx) -> Check:
+    if c.preview_price is None or c.order.type != "market" or c.reducing:
+        return Check("price_drift", True, "no adverse move to measure")
+    move = (c.quote.mid / c.preview_price - 1) * 1e4 * (1 if c.order.side == "buy" else -1)
+    cap = c.policy.limits.max_slippage_bps
+    return Check("price_drift", move <= cap, f"price moved {move:.0f} bps against the preview vs cap {cap:g}")
+
+
+def stress_limit(c: Ctx) -> Check:
+    cap = c.policy.limits.max_stress_loss_pct * c.equity
+    ok = c.stress_post <= cap or c.stress_post <= c.stress_pre or c.reducing
+    return Check("stress_limit", ok, f"crisis loss {_money(c.stress_pre)} to {_money(c.stress_post)} vs cap {_money(cap)}")
+
+
+def unresolved_order(c: Ctx) -> Check:
+    if not c.unresolved:
+        return Check("unresolved_order", True, "every sent order is accounted for")
+    return Check("unresolved_order", False,
+                 f"the broker never confirmed {', '.join(c.unresolved)}. It may be live, so call ticket_status first")
+
+
+def strategy_gate(c: Ctx) -> Check:
+    if not c.policy.gates.require_approved or c.reducing:
+        return Check("strategy_gate", True, "no strategy needed")
+    if c.strategy is None:
+        return Check("strategy_gate", False, "this desk only adds risk for an approved strategy, pass strategy_id")
+    need = ("paper", "live") if c.policy.broker.get("kind", "paper") == "paper" or c.policy.broker.get("paper") else ("live",)
+    stage = c.strategy["stage"]
+    if stage not in need:
+        return Check("strategy_gate", False, f"{c.strategy['id']} is at stage {stage}, needs {' or '.join(need)}")
+    if c.order.symbol not in c.strategy["spec"]["universe"]:
+        return Check("strategy_gate", False, f"{c.order.symbol} is not in the universe of {c.strategy['id']}")
+    return Check("strategy_gate", True, f"{c.strategy['id']} is at stage {stage}")
+
+
 ALL: list[Callable[[Ctx], Check]] = [
     kill_switch, universe, order_shape, trading_hours, quote_quality, price_band, order_notional,
     position_limit, short_sale, gross_exposure, net_exposure, liquidity, cost_limit, var_limit,
     risk_budget, daily_loss, drawdown_stop, rate_limit, duplicate,
+    data_quality, price_drift, stress_limit, unresolved_order, strategy_gate,
 ]
 
 # checks whose answer can change with order size, used to search for headroom
 SIZE_DEPENDENT = {"order_notional", "position_limit", "short_sale", "gross_exposure", "net_exposure",
-                  "liquidity", "cost_limit", "var_limit", "risk_budget", "kill_switch", "daily_loss", "drawdown"}
+                  "liquidity", "cost_limit", "var_limit", "risk_budget", "kill_switch", "daily_loss", "drawdown", "stress_limit"}
 
 
 def run_all(c: Ctx) -> list[Check]:
     return [f(c) for f in ALL]
+
+
+# with no market data the desk cannot measure risk, but it can still see that an order only shrinks a position
+ESSENTIAL = [kill_switch, order_shape, short_sale, rate_limit, duplicate, unresolved_order]

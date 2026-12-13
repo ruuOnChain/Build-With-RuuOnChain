@@ -1,9 +1,12 @@
-"""Quant Desk MCP: a risk and execution desk that sits between an AI agent and the broker."""
+"""Quant Desk MCP: an open source quant desk for AI agents."""
+
+__version__ = "2.0.0"
 
 from .audit import AuditLog
 from .config import Policy
 from .desk import Desk
+from .lab import Lab
 from .state import DeskState
+from .strategies import StrategySpec, signal
 
-__version__ = "1.0.0"
-__all__ = ["AuditLog", "Desk", "DeskState", "Policy", "__version__"]
+__all__ = ["AuditLog", "Desk", "DeskState", "Lab", "Policy", "StrategySpec", "signal", "__version__"]

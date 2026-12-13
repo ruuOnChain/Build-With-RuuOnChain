@@ -23,6 +23,19 @@ The only must have is a README inside the folder that gets someone from clone to
 4. Run whatever checks that build's README describes.
 5. Open the pull request with the template filled in.
 
+## Working on Quant Desk MCP
+
+```bash
+cd quant-desk-mcp
+python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -e ".[dev]"
+pytest && ruff check .
+```
+
+Good places to start: [a signal](quant-desk-mcp/docs/strategies.md#add-a-signal), [a broker](quant-desk-mcp/docs/brokers.md), or anything on the [roadmap](quant-desk-mcp/ROADMAP.md).
+
+Changes to the order path need a test that fails without them. A way past a risk check is a security bug: see [SECURITY.md](SECURITY.md) and report it privately.
+
 ## Standards for every build
 
 - **No lookahead.** Anything used in a backtest may only read data available at that point in time.
