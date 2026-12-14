@@ -1,0 +1,24 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.ruuOnChain/quant-desk-mcp",
+  "title": "Quant Desk",
+  "description": "A quant desk for AI agents: research, backtest, size and execute, with risk enforced",
+  "repository": { "url": "https://github.com/ruuOnChain/Build-With-RuuOnChain", "source": "github", "subfolder": "quant-desk-mcp" },
+  "version": "2.0.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "quant-desk-mcp",
+      "version": "2.0.0",
+      "runtimeHint": "uvx",
+      "transport": { "type": "stdio" },
+      "packageArguments": [{ "type": "positional", "value": "serve" }],
+      "environmentVariables": [
+        { "name": "QUANTDESK_POLICY", "description": "Path to policy.toml. Without it the desk runs on a simulated market", "isRequired": false },
+        { "name": "ALPACA_API_KEY", "description": "Only for the Alpaca broker", "isRequired": false, "isSecret": true },
+        { "name": "ALPACA_SECRET_KEY", "description": "Only for the Alpaca broker", "isRequired": false, "isSecret": true },
+        { "name": "SEC_USER_AGENT", "description": "Your name and email, only for SEC filings", "isRequired": false }
+      ]
+    }
+  ]
+}

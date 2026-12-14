@@ -3,6 +3,8 @@ import math
 
 from conftest import fill
 
+from quantdesk.checks import ALL
+
 
 def failed(pv):
     return {c["name"] for c in pv.get("failed", [])}
@@ -10,7 +12,7 @@ def failed(pv):
 
 def test_clean_order_passes_every_check(desk):
     pv = desk.preview("BOND_A", "buy", 50)
-    assert pv["ok"] and pv["checks_passed"] == pv["checks_total"] == 19
+    assert pv["ok"] and pv["checks_passed"] == pv["checks_total"] == len(ALL)
     assert pv["status"] == "previewed" and pv["ticket_id"].startswith("T") and len(pv["ticket_id"]) == 9
 
 
@@ -56,15 +58,15 @@ def test_limit_order_needs_price(desk):
 
 
 def test_hours(desk, clock):
-    clock.t = dt.datetime(2026, 12, 12, 15, 30, tzinfo=dt.timezone.utc).timestamp()   # Saturday
+    clock.t = dt.datetime(2026, 12, 12, 15, 30, tzinfo=dt.UTC).timestamp()   # Saturday
     assert failed(desk.preview("BOND_A", "buy", 10)) == {"trading_hours"}
 
 
 def test_overnight_session_wraps_midnight(desk, policy, clock):
     policy.hours.sessions = [["20:00", "04:00"]]
-    clock.t = dt.datetime(2026, 12, 8, 7, 0, tzinfo=dt.timezone.utc).timestamp()      # Tue 02:00 NY, opened Mon
+    clock.t = dt.datetime(2026, 12, 8, 7, 0, tzinfo=dt.UTC).timestamp()      # Tue 02:00 NY, opened Mon
     assert desk.preview("BOND_A", "buy", 10)["ok"]
-    clock.t = dt.datetime(2026, 12, 7, 7, 0, tzinfo=dt.timezone.utc).timestamp()      # Mon 02:00 NY, opened Sun
+    clock.t = dt.datetime(2026, 12, 7, 7, 0, tzinfo=dt.UTC).timestamp()      # Mon 02:00 NY, opened Sun
     assert failed(desk.preview("BOND_A", "buy", 10)) == {"trading_hours"}
 
 

@@ -1,0 +1,31 @@
+# Live crypto prices from Kraken's public data, simulated money. No key, no account, open all week.
+[desk]
+name = "crypto paper desk"
+state_dir = "./desk_state"
+
+[limits]
+max_order_notional = 25000
+max_position_pct = 0.20
+max_daily_loss_pct = 0.03
+max_drawdown_pct = 0.12
+max_var99_pct = 0.05
+approval_notional = 20000
+
+[universe]
+allow = ["BTC-USD", "ETH-USD", "SOL-USD", "XRP-USD", "LTC-USD"]
+
+[lots]                              # smallest step per symbol
+default = 0.01
+"BTC-USD" = 0.0001
+"ETH-USD" = 0.001
+
+[hours]
+enforce = false
+
+[risk]
+periods_per_year = 365
+
+[broker]
+kind = "paper"
+data = "kraken"
+cash = 250000

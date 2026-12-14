@@ -6,7 +6,7 @@ from quantdesk import Desk, Policy
 from quantdesk.brokers import PaperBroker, SyntheticMarket
 
 # Tuesday 10:30 in New York
-T0 = dt.datetime(2026, 12, 8, 15, 30, tzinfo=dt.timezone.utc).timestamp()
+T0 = dt.datetime(2026, 12, 8, 15, 30, tzinfo=dt.UTC).timestamp()
 
 
 class Clock:

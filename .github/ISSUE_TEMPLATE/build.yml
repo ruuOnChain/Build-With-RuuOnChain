@@ -1,0 +1,11 @@
+name: Build request
+description: A model, paper or tool you want built for markets
+labels: [build request]
+body:
+  - type: textarea
+    id: idea
+    attributes: { label: The model or tool, and what it could do for markets }
+    validations: { required: true }
+  - type: input
+    id: link
+    attributes: { label: Link }

@@ -4,18 +4,40 @@ build-backend = "hatchling.build"
 
 [project]
 name = "quant-desk-mcp"
-version = "1.0.0"
-description = "A quant desk between your AI agent and your broker: sizing, pre trade risk, approvals, kill switch and a tamper evident audit log, served over MCP."
+dynamic = ["version"]
+description = "The open source quant desk for AI agents: research, backtest, size, execute and explain over MCP, with risk enforced."
 readme = "README.md"
-license = "MIT"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
-dependencies = ["mcp>=2.3", "numpy>=1.26", "httpx>=0.27"]
+authors = [{ name = "RuuOnChain" }]
+keywords = ["mcp", "model-context-protocol", "quant", "trading", "risk-management", "backtesting", "ai-agents", "portfolio", "alpaca", "claude"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Financial and Insurance Industry",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Office/Business :: Financial :: Investment",
+]
+dependencies = ["mcp>=2.3,<3", "numpy>=1.26", "httpx>=0.27", "tzdata; platform_system == 'Windows'"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "pytest-cov>=5", "hypothesis>=6", "ruff>=0.6"]
 
 [project.scripts]
 quantdesk = "quantdesk.cli:main"
+quant-desk-mcp = "quantdesk.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/ruuOnChain/Build-With-RuuOnChain"
+Issues = "https://github.com/ruuOnChain/Build-With-RuuOnChain/issues"
+Changelog = "https://github.com/ruuOnChain/Build-With-RuuOnChain/blob/main/quant-desk-mcp/CHANGELOG.md"
+
+[tool.hatch.version]
+path = "quantdesk/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["quantdesk"]
@@ -23,3 +45,10 @@ packages = ["quantdesk"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-p no:asyncio"
+
+[tool.ruff]
+line-length = 160
+
+[tool.ruff.lint]
+select = ["E", "F", "B", "UP", "I"]
+ignore = ["B905", "B008", "E402"]

@@ -1,0 +1,21 @@
+name: Broker or data source
+description: Ask for an adapter, or offer to build one
+labels: [broker]
+body:
+  - type: input
+    id: name
+    attributes: { label: Broker or data source }
+    validations: { required: true }
+  - type: input
+    id: docs
+    attributes: { label: Link to its API or MCP server docs }
+    validations: { required: true }
+  - type: checkboxes
+    id: facts
+    attributes:
+      label: What it offers
+      options:
+        - label: A paper or sandbox account
+        - label: A client order id, so an order can be looked up after a timeout
+        - label: Daily price history
+        - label: I can help build or test it

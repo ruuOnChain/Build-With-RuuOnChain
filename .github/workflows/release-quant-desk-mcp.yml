@@ -1,0 +1,44 @@
+name: Release Quant Desk MCP
+
+# Push a tag such as quant-desk-mcp-v2.0.0. Uses PyPI trusted publishing, so there is no token to leak.
+# One time setup on PyPI: add this repository, this workflow and the environment "pypi" as a trusted publisher.
+on:
+  push:
+    tags: ["quant-desk-mcp-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: quant-desk-mcp
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev]" build
+      - run: pytest
+      - name: The tag matches the package version
+        run: test "${GITHUB_REF_NAME#quant-desk-mcp-v}" = "$(python -c 'import quantdesk; print(quantdesk.__version__)')"
+      - run: python -m build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: quant-desk-mcp/dist
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1

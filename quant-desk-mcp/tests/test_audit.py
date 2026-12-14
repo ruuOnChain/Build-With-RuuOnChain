@@ -1,7 +1,8 @@
 import json
 
-from quantdesk.audit import AuditLog
 from conftest import fill
+
+from quantdesk.audit import AuditLog
 
 
 def test_chain_verifies(desk):
