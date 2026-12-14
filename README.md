@@ -10,7 +10,7 @@ Every one of them runs, is tested, and is yours to use.
 <br>
 
 [![Builds](https://img.shields.io/badge/builds-1-2B59FF?style=for-the-badge)](#the-builds)
-[![Tests](https://img.shields.io/badge/tests-177%20passing-1E9E5A?style=for-the-badge)](quant-desk-mcp/tests)
+[![Tests](https://img.shields.io/badge/tests-180%20passing-1E9E5A?style=for-the-badge)](quant-desk-mcp/tests)
 [![CI](https://github.com/ruuOnChain/Build-With-RuuOnChain/actions/workflows/quant-desk-mcp.yml/badge.svg)](https://github.com/ruuOnChain/Build-With-RuuOnChain/actions/workflows/quant-desk-mcp.yml)
 [![Python](https://img.shields.io/badge/python-3.11+-14161A?style=for-the-badge&logo=python&logoColor=white)](quant-desk-mcp/pyproject.toml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-14161A?style=for-the-badge)](LICENSE)
@@ -108,7 +108,7 @@ Paper broker, simulated market, illustrative symbols. Every line is a real MCP c
 
 | # | Build | What it gives you | Built on | Tests |
 |:-:|---|---|---|:-:|
-| **01** | **[Quant Desk MCP](quant-desk-mcp)** | The open source quant desk for AI agents: research, honest backtests, portfolios, 24 checks, approvals, a dashboard and an audit trail | MCP Python SDK 2.3, NumPy | 177 passing |
+| **01** | **[Quant Desk MCP](quant-desk-mcp)** | The open source quant desk for AI agents: research, honest backtests, portfolios, 24 checks, approvals, a dashboard and an audit trail | MCP Python SDK 2.3, NumPy | 180 passing |
 | **02** | *Next build* | *Shaped by the community on X* | | |
 
 <br>
@@ -166,7 +166,7 @@ Build-With-RuuOnChain/
 ├── quant-desk-mcp/        01  A quant desk for AI trading agents
 │   ├── quantdesk/             desk, lab, checks, brokers, MCP server, dashboard, CLI
 │   ├── docs/                  strategies, brokers, security, math
-│   └── tests/                 177 tests, including MCP end to end
+│   └── tests/                 180 tests, including MCP end to end
 ├── assets/                    images for this page
 ├── CONTRIBUTING.md
 ├── SECURITY.md

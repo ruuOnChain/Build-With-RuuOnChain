@@ -162,8 +162,15 @@ class Policy:
 
     @classmethod
     def load(cls, path: str | Path) -> Policy:
-        with open(path, "rb") as f:
-            p = cls.from_dict(tomllib.load(f))
+        hint = r"Write Windows paths in single quotes: 'C:\Users\me\desk_state'"
+        try:
+            raw = tomllib.loads(Path(path).read_text(encoding="utf-8-sig"))    # Notepad may add a byte order mark
+        except tomllib.TOMLDecodeError as e:
+            raise ValueError(f"{path} is not valid TOML: {e}. {hint}") from e
+        p = cls.from_dict(raw)
+        for x in (p.desk.state_dir, p.broker.get("data_dir") or ""):
+            if any(ord(c) < 32 for c in x):                    # "C:\temp" parses, with a tab in the middle
+                raise ValueError(f"the path {x!r} in {path} has a control character in it. {hint}")
         # relative paths belong to the policy file, not to whatever folder the MCP client started us in
         home = Path(path).expanduser().resolve().parent
         p.desk.state_dir = str(home / Path(p.desk.state_dir).expanduser())

@@ -190,7 +190,7 @@ quantdesk/
   server.py        MCP tools, resources, prompts
   dashboard.py     the local dashboard
   brokers/         paper, kraken data, alpaca, any MCP broker
-tests/             177 tests, including random agents trying to break the limits
+tests/             180 tests, including random agents trying to break the limits
 ```
 
 ## Disclaimer

@@ -124,7 +124,7 @@ def test_desk_in_front_of_an_mcp_broker(tmp_path, clock):
 
 def test_real_server_process_over_stdio(tmp_path):
     policy = tmp_path / "policy.toml"
-    policy.write_text(f'[desk]\nstate_dir = "{tmp_path / "state"}"\n[hours]\nenforce = false\n[broker]\nkind = "paper"\n')
+    policy.write_text(f'[desk]\nstate_dir = {json.dumps(str(tmp_path / "state"))}\n[hours]\nenforce = false\n[broker]\nkind = "paper"\n')
     params = StdioServerParameters(command=sys.executable, args=["-m", "quantdesk.cli", "--policy", str(policy), "serve"])
 
     async def go():

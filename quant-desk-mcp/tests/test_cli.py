@@ -12,7 +12,7 @@ from quantdesk.cli import main
 def setup(tmp_path, clock):
     # the CLI runs on the wall clock, so the desk here does too
     path = tmp_path / "policy.toml"
-    path.write_text(f'[desk]\nstate_dir = "{tmp_path / "state"}"\n[hours]\nenforce = false\n[broker]\nkind = "paper"\n')
+    path.write_text(f'[desk]\nstate_dir = {json.dumps(str(tmp_path / "state"))}\n[hours]\nenforce = false\n[broker]\nkind = "paper"\n')
     desk = Desk(Policy.load(path), PaperBroker())
     return str(path), desk
 
@@ -67,6 +67,23 @@ def test_a_policy_that_cannot_protect_is_rejected(tmp_path, text):
     p.write_text(text)
     with pytest.raises(ValueError):
         Policy.load(p)
+
+
+@pytest.mark.parametrize("path", [r"C:\Users\me\state", r"C:\temp\state"])
+def test_a_windows_path_in_double_quotes_gets_a_clear_error(tmp_path, path):
+    """The first is not valid TOML. The second is, but its \\t silently becomes a tab."""
+    p = tmp_path / "policy.toml"
+    p.write_text(f'[desk]\nstate_dir = "{path}"\n')
+    with pytest.raises(ValueError, match="single quotes"):
+        Policy.load(p)
+    p.write_text(f"[desk]\nstate_dir = '{path}'\n")
+    assert path in Policy.load(p).desk.state_dir
+
+
+def test_a_policy_saved_by_notepad_loads(tmp_path):
+    p = tmp_path / "policy.toml"
+    p.write_text("[desk]\nname = 'café'\n", encoding="utf-8-sig")
+    assert Policy.load(p).desk.name == "café"
 
 
 def test_broker_typo_is_rejected():

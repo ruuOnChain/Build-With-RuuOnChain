@@ -113,7 +113,7 @@ class CsvMarket(SyntheticMarket):
         self.spread_bps = spread_bps
         self.closes, self.volumes, self.dates, self.ticking = {}, {}, {}, False
         for p in sorted(Path(folder).glob("*.csv")):
-            with open(p) as f:
+            with open(p, encoding="utf-8-sig", newline="") as f:
                 rows = list(csv.DictReader(f))
             if not rows:
                 raise ValueError(f"{p.name} has no rows")
